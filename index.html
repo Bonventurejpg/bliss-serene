@@ -1,0 +1,979 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bliss@Serene</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Poppins (primary), Inter (secondary) -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- Google Maps API - Replace YOUR_API_KEY with your actual Google Maps API key -->
+  <script src="https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY" async defer></script>
+
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+    }
+    .poppins { font-family: 'Poppins', sans-serif; }
+    .inter { font-family: 'Inter', sans-serif; }
+
+    /* Custom Colors */
+    :root {
+      --primary-accent: #FF385C; /* Airbnb pink */
+      --soft-ivory: #FFFFFF;
+      --warm-gray: #222222;
+      --light-beige: #F7F7F7;
+    }
+
+    .bg-primary-accent { background-color: var(--primary-accent); }
+    .bg-soft-ivory { background-color: var(--soft-ivory); }
+    .bg-warm-gray { background-color: var(--warm-gray); }
+    .bg-light-beige { background-color: var(--light-beige); }
+
+    .text-primary-accent { color: var(--primary-accent); }
+    .text-warm-gray { color: var(--warm-gray); }
+
+    .rounded-xl { border-radius: 16px; }
+    .shadow-sm { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .hover\:shadow-lg:hover { box-shadow: 0 12px 30px rgba(0,0,0,0.15); }
+    .transition-all { transition: all 0.3s ease; }
+
+    .scrollbar-hide {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .scrollbar-hide::-webkit-scrollbar {
+      display: none;
+    }
+
+    .fade-in {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .fade-in.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .slide-in {
+      opacity: 0;
+      transform: translateX(-50px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .slide-in.visible {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .bounce {
+      animation: bounce 2s infinite;
+    }
+    @keyframes bounce {
+      0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-10px); }
+      60% { transform: translateY(-5px); }
+    }
+
+    .heart-icon {
+      transition: all 0.3s ease;
+    }
+    .heart-icon:hover {
+      transform: scale(1.2);
+    }
+    .heart-icon.favorited svg {
+      fill: var(--primary-accent);
+      color: var(--primary-accent);
+    }
+
+    /* Modal Styles */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      background-color: rgba(0,0,0,0.4);
+    }
+    .modal-content {
+      background-color: #fefefe;
+      margin: 15% auto;
+      padding: 20px;
+      border: 1px solid #888;
+      width: 80%;
+      max-width: 500px;
+      border-radius: 8px;
+    }
+    .close {
+      color: #aaa;
+      float: right;
+      font-size: 28px;
+      font-weight: bold;
+    }
+    .close:hover,
+    .close:focus {
+      color: black;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    /* Hamburger Menu */
+    #hamburger-menu {
+      display: none;
+    }
+    #mobile-menu {
+      display: none;
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100%;
+      width: 75%;
+      max-width: 300px;
+      background-color: var(--soft-ivory);
+      box-shadow: -4px 0 12px rgba(0,0,0,0.2);
+      transform: translateX(100%);
+      transition: transform 0.3s ease-in-out;
+      z-index: 1000;
+    }
+    #mobile-menu.open {
+      display: block;
+      transform: translateX(0);
+    }
+    @media (max-width: 767px) {
+      #hamburger-menu {
+        display: block;
+      }
+      .desktop-nav {
+        display: none;
+      }
+      .search-bar {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body class="bg-soft-ivory text-warm-gray">
+
+  <!-- Navigation Bar -->
+  <nav class="fixed top-0 left-0 right-0 bg-white/95 backdrop-blur-md z-50 border-b border-gray-100 shadow-sm px-6 py-4 flex items-center justify-between">
+    <a href="#" class="text-2xl font-bold text-warm-gray poppins">Bliss@Serene</a>
+
+    <!-- Search Bar (Desktop) -->
+    <div class="search-bar hidden md:flex items-center space-x-6 flex-1 max-w-3xl mx-auto">
+      <select id="location-select" aria-label="Select county" class="w-full px-4 py-2 rounded-full border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary-accent text-sm">
+        <option disabled selected>Where to?</option>
+        <option>Nairobi</option>
+        <option>Kisumu</option>
+        <option>Mombasa</option>
+        <option>Kiambu</option>
+        <option>Kajiado</option>
+      </select>
+
+      <div class="flex flex-col">
+        <label for="check-in" class="text-xs text-gray-500">Check-in</label>
+        <input type="date" id="check-in" aria-label="Check-in date" class="px-4 py-2 rounded-full border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary-accent text-sm" />
+      </div>
+
+      <div class="flex flex-col">
+        <label for="check-out" class="text-xs text-gray-500">Check-out</label>
+        <input type="date" id="check-out" aria-label="Check-out date" class="px-4 py-2 rounded-full border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary-accent text-sm" />
+      </div>
+
+      <button onclick="performSearch()" class="bg-primary-accent text-white px-6 py-2 rounded-full hover:bg-opacity-90 transition-all duration-300 shadow-md text-sm font-medium">
+        Search
+      </button>
+    </div>
+
+    <!-- Desktop Navigation -->
+    <div class="desktop-nav flex items-center space-x-4">
+      <button onclick="openModal('hostModal')" class="text-sm text-warm-gray hover:text-primary-accent transition-colors font-medium">Become a Host</button>
+      <button onclick="openModal('authModal')" class="text-sm text-warm-gray hover:text-primary-accent transition-colors font-medium">Sign Up / Log In</button>
+      <div class="relative">
+        <button onclick="openModal('cartModal')" class="w-10 h-10 rounded-full bg-light-beige flex items-center justify-center text-warm-gray font-medium">Cart <span id="cartCount" class="ml-1 text-xs bg-primary-accent text-white rounded-full px-1">0</span></button>
+      </div>
+      <div class="w-10 h-10 rounded-full bg-light-beige flex items-center justify-center text-warm-gray font-medium">U</div>
+    </div>
+
+    <!-- Hamburger Menu Button -->
+    <button id="hamburger-menu" class="md:hidden text-warm-gray focus:outline-none">
+      <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+      </svg>
+    </button>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" class="md:hidden">
+      <div class="flex justify-end p-4">
+        <button onclick="toggleMobileMenu()" class="text-warm-gray">
+          <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="flex flex-col items-center space-y-6 py-6">
+        <button onclick="openModal('hostModal'); toggleMobileMenu()" class="text-lg text-warm-gray hover:text-primary-accent font-medium">Become a Host</button>
+        <button onclick="openModal('authModal'); toggleMobileMenu()" class="text-lg text-warm-gray hover:text-primary-accent font-medium">Sign Up / Log In</button>
+        <button onclick="openModal('cartModal'); toggleMobileMenu()" class="text-lg text-warm-gray hover:text-primary-accent font-medium">Cart (<span id="mobileCartCount">0</span>)</button>
+        <a href="#contact" onclick="toggleMobileMenu()" class="text-lg text-warm-gray hover:text-primary-accent font-medium">Contact</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="relative h-screen w-full overflow-hidden mt-16">
+    <img src="https://images.pexels.com/photos/106399/pexels-photo-106399.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" alt="Luxury Villa by the Sea" class="w-full h-full object-cover" />
+    <div class="absolute inset-0 bg-black/40"></div>
+    <div class="relative container mx-auto px-6 h-full flex flex-col justify-center text-white">
+      <h1 class="text-5xl md:text-7xl font-bold mb-6 poppins fade-in">Where Bliss Meets Tranquility</h1>
+      <p class="text-xl md:text-2xl mb-8 poppins text-gray-100 fade-in">
+        Bliss@Serene – Your Gateway to Tranquil Escapes.
+      </p>
+      <div class="max-w-xl fade-in">
+        <select id="hero-location" class="w-full px-6 py-4 rounded-full text-gray-900 placeholder-gray-700 focus:outline-none focus:ring-2 focus:ring-primary-accent text-base">
+          <option disabled selected>Where to?</option>
+          <option>Nairobi</option>
+          <option>Kisumu</option>
+          <option>Mombasa</option>
+          <option>Kiambu</option>
+          <option>Kajiado</option>
+        </select>
+        <div class="mt-4 flex space-x-4">
+          <div class="flex flex-col">
+            <label for="hero-checkin" class="text-xs text-gray-300">Check-in</label>
+            <input type="date" id="hero-checkin" class="px-4 py-3 rounded-full text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-accent text-base" />
+          </div>
+          <div class="flex flex-col">
+            <label for="hero-checkout" class="text-xs text-gray-300">Check-out</label>
+            <input type="date" id="hero-checkout" class="px-4 py-3 rounded-full text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-accent text-base" />
+          </div>
+          <button onclick="performSearch()" class="bg-primary-accent text-white px-8 py-3 rounded-full hover:bg-opacity-90 transition-all duration-300 shadow-lg text-base font-semibold">
+            Search
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Google Maps Section -->
+  <section class="py-10 px-6 bg-light-beige">
+    <div class="container mx-auto">
+      <h2 class="text-3xl md:text-4xl font-bold text-warm-gray text-center mb-6 poppins fade-in">Homes Near You</h2>
+      <div id="map" class="w-full h-80 rounded-xl shadow-md mb-8"></div>
+      <div class="flex justify-center space-x-4 mb-4 flex-wrap">
+        <button onclick="filterLocation('Nairobi')" class="text-primary-accent hover:underline m-1">Nairobi</button>
+        <button onclick="filterLocation('Kisumu')" class="text-primary-accent hover:underline m-1">Kisumu</button>
+        <button onclick="filterLocation('Mombasa')" class="text-primary-accent hover:underline m-1">Mombasa</button>
+        <button onclick="filterLocation('Kiambu')" class="text-primary-accent hover:underline m-1">Kiambu</button>
+        <button onclick="filterLocation('Kajiado')" class="text-primary-accent hover:underline m-1">Kajiado</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured Homes (By County) -->
+  <section class="py-10 px-6 bg-soft-ivory" id="featured-homes">
+    <div class="container mx-auto">
+      <h2 class="text-3xl md:text-4xl font-bold text-warm-gray text-center mb-12 poppins fade-in">Featured Homes</h2>
+
+      <!-- Nairobi -->
+      <div class="mb-12 slide-in" data-location="Nairobi">
+        <h3 class="text-2xl font-bold text-warm-gray text-center mb-8 poppins">📍 Nairobi</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div class="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300 fade-in group" data-id="nairobi1">
+            <div class="relative h-48 overflow-hidden">
+              <img src="https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" alt="Modern Home in Nairobi" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+              <button onclick="toggleFavorite(this)" class="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md heart-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+              </button>
+              <button onclick="addToCart('Modern Home in Nairobi', 28000)" class="absolute bottom-3 right-3 bg-primary-accent text-white px-3 py-1 rounded-full text-xs font-semibold shadow-md">
+                Book Now
+              </button>
+            </div>
+            <div class="p-4">
+              <h3 class="font-semibold text-warm-gray text-lg">Modern Home in Nairobi</h3>
+              <p class="text-sm text-gray-600 mt-1">Nairobi, Kenya</p>
+              <div class="flex items-center mt-2">
+                <span class="text-yellow-500 text-sm">★</span>
+                <span class="text-sm text-gray-600 ml-1">4.9 (128)</span>
+              </div>
+              <p class="text-primary-accent font-bold mt-2">KSh 28,000/night</p>
+              <p class="text-sm text-gray-600 mt-2 line-clamp-2">Spacious apartment with rooftop terrace and city views.</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300 fade-in group" data-id="nairobi2">
+            <div class="relative h-48 overflow-hidden">
+              <img src="https://images.pexels.com/photos/2631746/pexels-photo-2631746.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" alt="Luxury Apartment Nairobi" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+              <button onclick="toggleFavorite(this)" class="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md heart-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+              </button>
+              <button onclick="addToCart('Luxury Apartment Nairobi', 32000)" class="absolute bottom-3 right-3 bg-primary-accent text-white px-3 py-1 rounded-full text-xs font-semibold shadow-md">
+                Book Now
+              </button>
+            </div>
+            <div class="p-4">
+              <h3 class="font-semibold text-warm-gray text-lg">Luxury Apartment Nairobi</h3>
+              <p class="text-sm text-gray-600 mt-1">Nairobi, Kenya</p>
+              <div class="flex items-center mt-2">
+                <span class="text-yellow-500 text-sm">★</span>
+                <span class="text-sm text-gray-600 ml-1">4.8 (89)</span>
+              </div>
+              <p class="text-primary-accent font-bold mt-2">KSh 32,000/night</p>
+              <p class="text-sm text-gray-600 mt-2 line-clamp-2">High-end condo with smart home features and gym access.</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300 fade-in group" data-id="nairobi3">
+            <div class="relative h-48 overflow-hidden">
+              <img src="https://images.pexels.com/photos/7031407/pexels-photo-7031407.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" alt="Villa in Karen" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+              <button onclick="toggleFavorite(this)" class="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md heart-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+              </button>
+              <button onclick="addToCart('Villa in Karen', 45000)" class="absolute bottom-3 right-3 bg-primary-accent text-white px-3 py-1 rounded-full text-xs font-semibold shadow-md">
+                Book Now
+              </button>
+            </div>
+            <div class="p-4">
+              <h3 class="font-semibold text-warm-gray text-lg">Villa in Karen</h3>
+              <p class="text-sm text-gray-600 mt-1">Nairobi, Kenya</p>
+              <div class="flex items-center mt-2">
+                <span class="text-yellow-500 text-sm">★</span>
+                <span class="text-sm text-gray-600 ml-1">4.9 (102)</span>
+              </div>
+              <p class="text-primary-accent font-bold mt-2">KSh 45,000/night</p>
+              <p class="text-sm text-gray-600 mt-2 line-clamp-2">Private villa with pool, garden, and security.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kisumu -->
+      <div class="mb-12 slide-in" data-location="Kisumu">
+        <h3 class="text-2xl font-bold text-warm-gray text-center mb-8 poppins">📍 Kisumu</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div class="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300 fade-in group" data-id="kisumu1">
+            <div class="relative h-48 overflow-hidden">
+              <img src="https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" alt="Lake View Home Kisumu" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+              <button onclick="toggleFavorite(this)" class="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md heart-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+              </button>
+              <button onclick="addToCart('Lake View Home Kisumu', 22000)" class="absolute bottom-3 right-3 bg-primary-accent text-white px-3 py-1 rounded-full text-xs font-semibold shadow-md">
+                Book Now
+              </button>
+            </div>
+            <div class="p-4">
+              <h3 class="font-semibold text-warm-gray text-lg">Lake View Home Kisumu</h3>
+              <p class="text-sm text-gray-600 mt-1">Kisumu, Kenya</p>
+              <div class="flex items-center mt-2">
+                <span class="text-yellow-500 text-sm">★</span>
+                <span class="text-sm text-gray-600 ml-1">4.8 (94)</span>
+              </div>
+              <p class="text-primary-accent font-bold mt-2">KSh 22,000/night</p>
+              <p class="text-sm text-gray-600 mt-2 line-clamp-2">Beautiful lakeside villa with private dock and garden.</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300 fade-in group" data-id="kisumu2">
+            <div class="relative h-48 overflow-hidden">
+              <img src="https://images.pexels.com/photos/276724/pexels-photo-276724.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" alt="Cozy Cottage Kisumu" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+              <button onclick="toggleFavorite(this)" class="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md heart-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+              </button>
+              <button onclick="addToCart('Cozy Cottage Kisumu', 18000)" class="absolute bottom-3 right-3 bg-primary-accent text-white px-3 py-1 rounded-full text-xs font-semibold shadow-md">
+                Book Now
+              </button>
+            </div>
+            <div class="p-4">
+              <h3 class="font-semibold text-warm-gray text-lg">Cozy Cottage Kisumu</h3>
+              <p class="text-sm text-gray-600 mt-1">Kisumu, Kenya</p>
+              <div class="flex items-center mt-2">
+                <span class="text-yellow-500 text-sm">★</span>
+                <span class="text-sm text-gray-600 ml-1">4.7 (67)</span>
+              </div>
+              <p class="text-primary-accent font-bold mt-2">KSh 18,000/night</p>
+              <p class="text-sm text-gray-600 mt-2 line-clamp-2">Charming cottage near Lake Victoria.</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300 fade-in group" data-id="kisumu3">
+            <div class="relative h-48 overflow-hidden">
+              <img src="https://images.pexels.com/photos/164558/pexels-photo-164558.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" alt="Riverside Retreat Kisumu" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+              <button onclick="toggleFavorite(this)" class="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md heart-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+              </button>
+              <button onclick="addToCart('Riverside Retreat Kisumu', 25000)" class="absolute bottom-3 right-3 bg-primary-accent text-white px-3 py-1 rounded-full text-xs font-semibold shadow-md">
+                Book Now
+              </button>
+            </div>
+            <div class="p-4">
+              <h3 class="font-semibold text-warm-gray text-lg">Riverside Retreat Kisumu</h3>
+              <p class="text-sm text-gray-600 mt-1">Kisumu, Kenya</p>
+              <div class="flex items-center mt-2">
+                <span class="text-yellow-500 text-sm">★</span>
+                <span class="text-sm text-gray-600 ml-1">4.9 (85)</span>
+              </div>
+              <p class="text-primary-accent font-bold mt-2">KSh 25,000/night</p>
+              <p class="text-sm text-gray-600 mt-2 line-clamp-2">Serene riverside home with stunning views and amenities.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mombasa -->
+      <div class="mb-12 slide-in" data-location="Mombasa">
+        <h3 class="text-2xl font-bold text-warm-gray text-center mb-8 poppins">📍 Mombasa</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div class="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300 fade-in group" data-id="mombasa1">
+            <div class="relative h-48 overflow-hidden">
+              <img src="https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" alt="Beachfront House Mombasa" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+              <button onclick="toggleFavorite(this)" class="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md heart-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+              </button>
+              <button onclick="addToCart('Beachfront House Mombasa', 35000)" class="absolute bottom-3 right-3 bg-primary-accent text-white px-3 py-1 rounded-full text-xs font-semibold shadow-md">
+                Book Now
+              </button>
+            </div>
+            <div class="p-4">
+              <h3 class="font-semibold text-warm-gray text-lg">Beachfront House Mombasa</h3>
+              <p class="text-sm text-gray-600 mt-1">Mombasa, Kenya</p>
+              <div class="flex items-center mt-2">
+                <span class="text-yellow-500 text-sm">★</span>
+                <span class="text-sm text-gray-600 ml-1">4.9 (142)</span>
+              </div>
+              <p class="text-primary-accent font-bold mt-2">KSh 35,000/night</p>
+              <p class="text-sm text-gray-600 mt-2 line-clamp-2">Private beach access, infinity pool, ocean views.</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300 fade-in group" data-id="mombasa2">
+            <div class="relative h-48 overflow-hidden">
+              <img src="https://images.pexels.com/photos/323780/pexels-photo-323780.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" alt="Ocean View Bungalow" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+              <button onclick="toggleFavorite(this)" class="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md heart-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+              </button>
+              <button onclick="addToCart('Ocean View Bungalow', 30000)" class="absolute bottom-3 right-3 bg-primary-accent text-white px-3 py-1 rounded-full text-xs font-semibold shadow-md">
+                Book Now
+              </button>
+            </div>
+            <div class="p-4">
+              <h3 class="font-semibold text-warm-gray text-lg">Ocean View Bungalow</h3>
+              <p class="text-sm text-gray-600 mt-1">Mombasa, Kenya</p>
+              <div class="flex items-center mt-2">
+                <span class="text-yellow-500 text-sm">★</span>
+                <span class="text-sm text-gray-600 ml-1">4.8 (78)</span>
+              </div>
+              <p class="text-primary-accent font-bold mt-2">KSh 30,000/night</p>
+              <p class="text-sm text-gray-600 mt-2 line-clamp-2">Simple but stunning bungalow steps from the beach.</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300 fade-in group" data-id="mombasa3">
+            <div class="relative h-48 overflow-hidden">
+              <img src="https://images.pexels.com/photos/1579253/pexels-photo-1579253.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" alt="Coastal Villa Mombasa" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+              <button onclick="toggleFavorite(this)" class="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md heart-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+              </button>
+              <button onclick="addToCart('Coastal Villa Mombasa', 40000)" class="absolute bottom-3 right-3 bg-primary-accent text-white px-3 py-1 rounded-full text-xs font-semibold shadow-md">
+                Book Now
+              </button>
+            </div>
+            <div class="p-4">
+              <h3 class="font-semibold text-warm-gray text-lg">Coastal Villa Mombasa</h3>
+              <p class="text-sm text-gray-600 mt-1">Mombasa, Kenya</p>
+              <div class="flex items-center mt-2">
+                <span class="text-yellow-500 text-sm">★</span>
+                <span class="text-sm text-gray-600 ml-1">4.9 (110)</span>
+              </div>
+              <p class="text-primary-accent font-bold mt-2">KSh 40,000/night</p>
+              <p class="text-sm text-gray-600 mt-2 line-clamp-2">Luxury villa with private beach and spa facilities.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kiambu -->
+      <div class="mb-12 slide-in" data-location="Kiambu">
+        <h3 class="text-2xl font-bold text-warm-gray text-center mb-8 poppins">📍 Kiambu</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div class="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300 fade-in group" data-id="kiambu1">
+            <div class="relative h-48 overflow-hidden">
+              <img src="https://images.pexels.com/photos/1029599/pexels-photo-1029599.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" alt="Countryside Cottage Kiambu" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+              <button onclick="toggleFavorite(this)" class="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md heart-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+              </button>
+              <button onclick="addToCart('Countryside Cottage Kiambu', 20000)" class="absolute bottom-3 right-3 bg-primary-accent text-white px-3 py-1 rounded-full text-xs font-semibold shadow-md">
+                Book Now
+              </button>
+            </div>
+            <div class="p-4">
+              <h3 class="font-semibold text-warm-gray text-lg">Countryside Cottage Kiambu</h3>
+              <p class="text-sm text-gray-600 mt-1">Kiambu, Kenya</p>
+              <div class="flex items-center mt-2">
+                <span class="text-yellow-500 text-sm">★</span>
+                <span class="text-sm text-gray-600 ml-1">4.7 (56)</span>
+              </div>
+              <p class="text-primary-accent font-bold mt-2">KSh 20,000/night</p>
+              <p class="text-sm text-gray-600 mt-2 line-clamp-2">Charming cottage in the peaceful countryside.</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300 fade-in group" data-id="kiambu2">
+            <div class="relative h-48 overflow-hidden">
+              <img src="https://images.pexels.com/photos/259588/pexels-photo-259588.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" alt="Farmhouse Retreat Kiambu" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+              <button onclick="toggleFavorite(this)" class="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md heart-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+              </button>
+              <button onclick="addToCart('Farmhouse Retreat Kiambu', 25000)" class="absolute bottom-3 right-3 bg-primary-accent text-white px-3 py-1 rounded-full text-xs font-semibold shadow-md">
+                Book Now
+              </button>
+            </div>
+            <div class="p-4">
+              <h3 class="font-semibold text-warm-gray text-lg">Farmhouse Retreat Kiambu</h3>
+              <p class="text-sm text-gray-600 mt-1">Kiambu, Kenya</p>
+              <div class="flex items-center mt-2">
+                <span class="text-yellow-500 text-sm">★</span>
+                <span class="text-sm text-gray-600 ml-1">4.8 (72)</span>
+              </div>
+              <p class="text-primary-accent font-bold mt-2">KSh 25,000/night</p>
+              <p class="text-sm text-gray-600 mt-2 line-clamp-2">Traditional farmhouse with modern comforts.</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300 fade-in group" data-id="kiambu3">
+            <div class="relative h-48 overflow-hidden">
+              <img src="https://images.pexels.com/photos/1396132/pexels-photo-1396132.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" alt="Green Valley Home Kiambu" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+              <button onclick="toggleFavorite(this)" class="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md heart-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+              </button>
+              <button onclick="addToCart('Green Valley Home Kiambu', 28000)" class="absolute bottom-3 right-3 bg-primary-accent text-white px-3 py-1 rounded-full text-xs font-semibold shadow-md">
+                Book Now
+              </button>
+            </div>
+            <div class="p-4">
+              <h3 class="font-semibold text-warm-gray text-lg">Green Valley Home Kiambu</h3>
+              <p class="text-sm text-gray-600 mt-1">Kiambu, Kenya</p>
+              <div class="flex items-center mt-2">
+                <span class="text-yellow-500 text-sm">★</span>
+                <span class="text-sm text-gray-600 ml-1">4.9 (90)</span>
+              </div>
+              <p class="text-primary-accent font-bold mt-2">KSh 28,000/night</p>
+              <p class="text-sm text-gray-600 mt-2 line-clamp-2">Eco-friendly home in lush green valley.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kajiado -->
+      <div class="mb-12 slide-in" data-location="Kajiado">
+        <h3 class="text-2xl font-bold text-warm-gray text-center mb-8 poppins">📍 Kajiado</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div class="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300 fade-in group" data-id="kajiado1">
+            <div class="relative h-48 overflow-hidden">
+              <img src="https://images.pexels.com/photos/280222/pexels-photo-280222.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" alt="Savannah Lodge Kajiado" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+              <button onclick="toggleFavorite(this)" class="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md heart-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+              </button>
+              <button onclick="addToCart('Savannah Lodge Kajiado', 30000)" class="absolute bottom-3 right-3 bg-primary-accent text-white px-3 py-1 rounded-full text-xs font-semibold shadow-md">
+                Book Now
+              </button>
+            </div>
+            <div class="p-4">
+              <h3 class="font-semibold text-warm-gray text-lg">Savannah Lodge Kajiado</h3>
+              <p class="text-sm text-gray-600 mt-1">Kajiado, Kenya</p>
+              <div class="flex items-center mt-2">
+                <span class="text-yellow-500 text-sm">★</span>
+                <span class="text-sm text-gray-600 ml-1">4.8 (68)</span>
+              </div>
+              <p class="text-primary-accent font-bold mt-2">KSh 30,000/night</p>
+              <p class="text-sm text-gray-600 mt-2 line-clamp-2">Lodge with views of the savannah and wildlife.</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300 fade-in group" data-id="kajiado2">
+            <div class="relative h-48 overflow-hidden">
+              <img src="https://images.pexels.com/photos/276671/pexels-photo-276671.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" alt="Desert Oasis Kajiado" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+              <button onclick="toggleFavorite(this)" class="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md heart-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+              </button>
+              <button onclick="addToCart('Desert Oasis Kajiado', 27000)" class="absolute bottom-3 right-3 bg-primary-accent text-white px-3 py-1 rounded-full text-xs font-semibold shadow-md">
+                Book Now
+              </button>
+            </div>
+            <div class="p-4">
+              <h3 class="font-semibold text-warm-gray text-lg">Desert Oasis Kajiado</h3>
+              <p class="text-sm text-gray-600 mt-1">Kajiado, Kenya</p>
+              <div class="flex items-center mt-2">
+                <span class="text-yellow-500 text-sm">★</span>
+                <span class="text-sm text-gray-600 ml-1">4.7 (54)</span>
+              </div>
+              <p class="text-primary-accent font-bold mt-2">KSh 27,000/night</p>
+              <p class="text-sm text-gray-600 mt-2 line-clamp-2">Oasis-style home in the arid landscape.</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300 fade-in group" data-id="kajiado3">
+            <div class="relative h-48 overflow-hidden">
+              <img src="https://images.pexels.com/photos/2102587/pexels-photo-2102587.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" alt="Wilderness Cabin Kajiado" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+              <button onclick="toggleFavorite(this)" class="absolute top-3 right-3 p-2 bg-white rounded-full shadow-md heart-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+              </button>
+              <button onclick="addToCart('Wilderness Cabin Kajiado', 32000)" class="absolute bottom-3 right-3 bg-primary-accent text-white px-3 py-1 rounded-full text-xs font-semibold shadow-md">
+                Book Now
+              </button>
+            </div>
+            <div class="p-4">
+              <h3 class="font-semibold text-warm-gray text-lg">Wilderness Cabin Kajiado</h3>
+              <p class="text-sm text-gray-600 mt-1">Kajiado, Kenya</p>
+              <div class="flex items-center mt-2">
+                <span class="text-yellow-500 text-sm">★</span>
+                <span class="text-sm text-gray-600 ml-1">4.9 (82)</span>
+              </div>
+              <p class="text-primary-accent font-bold mt-2">KSh 32,000/night</p>
+              <p class="text-sm text-gray-600 mt-2 line-clamp-2">Rustic cabin for adventure seekers.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Explore Nearby -->
+  <section class="py-16 px-6 bg-light-beige">
+    <div class="container mx-auto">
+      <h2 class="text-3xl md:text-4xl font-bold text-warm-gray text-center mb-12 poppins fade-in">Explore Nearby</h2>
+      <div class="flex space-x-8 overflow-x-auto pb-4 scrollbar-hide justify-center">
+        <button onclick="filterLocation('Nairobi')" class="flex flex-col items-center space-y-2 min-w-max bounce">
+          <div class="text-4xl">🏙️</div>
+          <p class="text-warm-gray text-sm font-medium">Nairobi</p>
+        </button>
+        <button onclick="filterLocation('Kisumu')" class="flex flex-col items-center space-y-2 min-w-max bounce" style="animation-delay: 0.2s;">
+          <div class="text-4xl">🌊</div>
+          <p class="text-warm-gray text-sm font-medium">Kisumu</p>
+        </button>
+        <button onclick="filterLocation('Mombasa')" class="flex flex-col items-center space-y-2 min-w-max bounce" style="animation-delay: 0.4s;">
+          <div class="text-4xl">🏖️</div>
+          <p class="text-warm-gray text-sm font-medium">Mombasa</p>
+        </button>
+        <button onclick="filterLocation('Kiambu')" class="flex flex-col items-center space-y-2 min-w-max bounce" style="animation-delay: 0.6s;">
+          <div class="text-4xl">🏡</div>
+          <p class="text-warm-gray text-sm font-medium">Kiambu</p>
+        </button>
+        <button onclick="filterLocation('Kajiado')" class="flex flex-col items-center space-y-2 min-w-max bounce" style="animation-delay: 0.8s;">
+          <div class="text-4xl">🏜️</div>
+          <p class="text-warm-gray text-sm font-medium">Kajiado</p>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact Section -->
+  <section class="py-20 px-6 bg-soft-ivory" id="contact">
+    <div class="container mx-auto max-w-lg">
+      <h2 class="text-3xl md:text-4xl font-bold text-warm-gray text-center mb-12 poppins fade-in">Contact Us</h2>
+      <form class="space-y-6">
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label for="first-name" class="block text-sm font-medium text-gray-700">First Name</label>
+            <input type="text" id="first-name" class="mt-1 px-4 py-2 w-full border rounded-full focus:outline-none focus:ring-2 focus:ring-primary-accent" />
+          </div>
+          <div>
+            <label for="last-name" class="block text-sm font-medium text-gray-700">Last Name</label>
+            <input type="text" id="last-name" class="mt-1 px-4 py-2 w-full border rounded-full focus:outline-none focus:ring-2 focus:ring-primary-accent" />
+          </div>
+        </div>
+        <div>
+          <label for="phone" class="block text-sm font-medium text-gray-700">Phone Number</label>
+          <input type="tel" id="phone" class="mt-1 px-4 py-2 w-full border rounded-full focus:outline-none focus:ring-2 focus:ring-primary-accent" />
+        </div>
+        <div>
+          <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
+          <input type="email" id="email" class="mt-1 px-4 py-2 w-full border rounded-full focus:outline-none focus:ring-2 focus:ring-primary-accent" />
+        </div>
+        <div>
+          <label for="message" class="block text-sm font-medium text-gray-700">Message / Comment</label>
+          <textarea id="message" rows="4" class="mt-1 px-4 py-2 w-full border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-accent"></textarea>
+        </div>
+        <button type="button" onclick="alert('Message sent!');" class="w-full bg-primary-accent text-white px-6 py-3 rounded-full hover:bg-opacity-90 transition-all duration-300 shadow-md font-medium">
+          Submit
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-warm-gray text-white py-16 px-6">
+    <div class="container mx-auto grid grid-cols-2 md:grid-cols-4 gap-12">
+      <div>
+        <h3 class="text-xl font-bold mb-4 poppins">About</h3>
+        <ul class="space-y-2 text-sm text-gray-300">
+          <li><a href="#">Our Story</a></li>
+          <li><a href="#">Careers</a></li>
+          <li><a href="#">Press</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="text-xl font-bold mb-4 poppins">Community</h3>
+        <ul class="space-y-2 text-sm text-gray-300">
+          <li><a href="#">Support</a></li>
+          <li><a href="#">Safety</a></li>
+          <li><a href="#">Events</a></li>
+          <li><a href="#">Sustainability</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="text-xl font-bold mb-4 poppins">Hosting</h3>
+        <ul class="space-y-2 text-sm text-gray-300">
+          <li><a href="#">Start Hosting</a></li>
+          <li><a href="#">Resources</a></li>
+          <li><a href="#">Community Forum</a></li>
+          <li><a href="#">Host Guarantee</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="text-xl font-bold mb-4 poppins">Support</h3>
+        <ul class="space-y-2 text-sm text-gray-300">
+          <li><a href="#">Help Center</a></li>
+          <li><a href="#">Cancellation Options</a></li>
+          <li><a href="#">Accessibility</a></li>
+          <li><a href="#">Privacy</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="mt-12 pt-8 border-t border-gray-700 flex flex-col md:flex-row justify-between items-center text-sm text-gray-400">
+      <p>&copy; 2025 Bliss@Serene. All rights reserved.</p>
+      <div class="flex space-x-6 mt-4 md:mt-0">
+        <a href="https://facebook.com" target="_blank" class="hover:text-primary-accent">Facebook</a>
+        <a href="https://instagram.com" target="_blank" class="hover:text-primary-accent">Instagram</a>
+        <a href="https://linkedin.com" target="_blank" class="hover:text-primary-accent">LinkedIn</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modals -->
+  <div id="authModal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeModal('authModal')">&times;</span>
+      <h2 class="text-2xl font-bold mb-4">Sign Up / Log In</h2>
+      <form>
+        <input type="email" placeholder="Email" class="w-full px-4 py-2 mb-4 border rounded" />
+        <input type="password" placeholder="Password" class="w-full px-4 py-2 mb-4 border rounded" />
+        <button type="button" onclick="alert('Logged in!'); closeModal('authModal')" class="bg-primary-accent text-white px-4 py-2 rounded">Submit</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="hostModal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeModal('hostModal')">&times;</span>
+      <h2 class="text-2xl font-bold mb-4">Become a Host</h2>
+      <form>
+        <input type="text" placeholder="Name" class="w-full px-4 py-2 mb-4 border rounded" />
+        <input type="email" placeholder="Email" class="w-full px-4 py-2 mb-4 border rounded" />
+        <button type="button" onclick="alert('Host application submitted!'); closeModal('hostModal')" class="bg-primary-accent text-white px-4 py-2 rounded">Apply</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="cartModal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeModal('cartModal')">&times;</span>
+      <h2 class="text-2xl font-bold mb-4">Your Cart</h2>
+      <div id="cartItems"></div>
+      <button type="button" onclick="alert('Proceeding to checkout!'); closeModal('cartModal')" class="bg-primary-accent text-white px-4 py-2 rounded mt-4">Checkout</button>
+    </div>
+  </div>
+
+  <!-- JavaScript -->
+  <script>
+    // Hamburger Menu Toggle
+    function toggleMobileMenu() {
+      const menu = document.getElementById('mobile-menu');
+      menu.classList.toggle('open');
+    }
+    document.getElementById('hamburger-menu').addEventListener('click', toggleMobileMenu);
+
+    // Calendar Sync for nav
+    document.getElementById('check-in').addEventListener('change', function() {
+      const checkIn = this.value;
+      document.getElementById('check-out').min = checkIn;
+    });
+
+    // Calendar Sync for hero
+    document.getElementById('hero-checkin').addEventListener('change', function() {
+      const checkIn = this.value;
+      document.getElementById('hero-checkout').min = checkIn;
+    });
+
+    // Modals
+    function openModal(modalId) {
+      document.getElementById(modalId).style.display = "block";
+    }
+    function closeModal(modalId) {
+      document.getElementById(modalId).style.display = "none";
+    }
+
+    // Favorites
+    let favorites = JSON.parse(localStorage.getItem('favorites')) || [];
+    function toggleFavorite(button) {
+      const card = button.closest('[data-id]');
+      const id = card.dataset.id;
+      if (favorites.includes(id)) {
+        favorites = favorites.filter(f => f !== id);
+        button.classList.remove('favorited');
+        button.querySelector('svg').setAttribute('fill', 'none');
+        button.querySelector('svg').setAttribute('stroke', 'currentColor');
+      } else {
+        favorites.push(id);
+        button.classList.add('favorited');
+        button.querySelector('svg').setAttribute('fill', 'currentColor');
+        button.querySelector('svg').setAttribute('stroke', 'none');
+      }
+      localStorage.setItem('favorites', JSON.stringify(favorites));
+    }
+    document.querySelectorAll('.heart-icon').forEach(btn => {
+      const id = btn.closest('[data-id]').dataset.id;
+      if (favorites.includes(id)) {
+        btn.classList.add('favorited');
+        btn.querySelector('svg').setAttribute('fill', 'currentColor');
+        btn.querySelector('svg').setAttribute('stroke', 'none');
+      }
+    });
+
+    // Cart
+    let cart = JSON.parse(localStorage.getItem('cart')) || [];
+    function addToCart(name, price) {
+      cart.push({name, price});
+      localStorage.setItem('cart', JSON.stringify(cart));
+      updateCartCount();
+      alert(`${name} added to cart!`);
+    }
+    function updateCartCount() {
+      document.getElementById('cartCount').innerText = cart.length;
+      document.getElementById('mobileCartCount').innerText = cart.length;
+    }
+    function showCart() {
+      const itemsDiv = document.getElementById('cartItems');
+      itemsDiv.innerHTML = '';
+      cart.forEach(item => {
+        itemsDiv.innerHTML += `<p>${item.name} - KSh ${item.price}/night</p>`;
+      });
+    }
+    updateCartCount();
+    const originalOpen = openModal;
+    openModal = (id) => {
+      originalOpen(id);
+      if (id === 'cartModal') showCart();
+    };
+
+    // Search Function
+    function performSearch() {
+      const location = document.getElementById('hero-location').value || document.getElementById('location-select').value;
+      if (!location) {
+        alert("Please select a location!");
+        return;
+      }
+      filterLocation(location);
+    }
+
+    // Filter locations
+    function filterLocation(location) {
+      document.querySelectorAll('.slide-in[data-location]').forEach(section => {
+        section.style.display = section.dataset.location === location ? 'block' : 'none';
+      });
+      window.scrollTo({top: document.getElementById('featured-homes').offsetTop, behavior: 'smooth'});
+    }
+
+    // Google Maps
+    function initMap() {
+      let center = { lat: -1.2921, lng: 36.8219 };
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(position => {
+          center = { lat: position.coords.latitude, lng: position.coords.longitude };
+          map.setCenter(center);
+        });
+      }
+      const map = new google.maps.Map(document.getElementById('map'), {
+        zoom: 8,
+        center: center,
+      });
+      const homes = [
+        { lat: -1.2921, lng: 36.8219, title: 'Nairobi Home' },
+        { lat: -0.0917, lng: 34.7680, title: 'Kisumu Home' },
+        { lat: -4.0435, lng: 39.6682, title: 'Mombasa Home' },
+        { lat: -1.3667, lng: 36.8333, title: 'Kiambu Home' },
+        { lat: -1.4667, lng: 36.9667, title: 'Kajiado Home' },
+      ];
+      homes.forEach(home => {
+        new google.maps.Marker({
+          position: { lat: home.lat, lng: home.lng },
+          map,
+          title: home.title,
+        });
+      });
+    }
+    window.initMap = initMap;
+
+    // Animations on scroll
+    document.addEventListener("DOMContentLoaded", () => {
+      const fadeElements = document.querySelectorAll('.fade-in, .slide-in');
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+          }
+        });
+      }, { threshold: 0.1 });
+      fadeElements.forEach(el => observer.observe(el));
+    });
+
+    // Close modals on outside click
+    window.onclick = function(event) {
+      if (event.target.classList.contains('modal')) {
+        event.target.style.display = "none";
+      }
+      if (!event.target.closest('#mobile-menu') && !event.target.closest('#hamburger-menu') && document.getElementById('mobile-menu').classList.contains('open')) {
+        toggleMobileMenu();
+      }
+    }
+  </script>
+</body>
+</html>
+```
